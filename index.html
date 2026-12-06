@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Junction Stability Tracker</title>
+<style>
+:root{--font-anthropic-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--font-anthropic-serif:Georgia,"Times New Roman",serif;--cds-font-size-caption:12.5px;--cds-font-size-body:14px;--cds-font-size-heading:17px;--cds-font-size-title:26px;--cds-font-weight-medium:600;--cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-lg:16px;--cds-gap-xl:22px;--cds-pad-sm:8px;--cds-pad-md:12px;--cds-pad-lg:16px;--cds-radius:8px}
+html,body{margin:0}
+body{font-family:var(--font-anthropic-sans)}
+#dash-root .jt{display:flex;flex-direction:column;gap:var(--cds-gap-xl);font-family:var(--font-anthropic-sans);color:var(--color-fg);max-width:none;width:100%}
+#dash-root .jt h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+#dash-root .jt h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-xs)}
+#dash-root .jt p{margin:0}
+#dash-root .jt .jt-sub,#dash-root .jt .jt-how{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+#dash-root .jt .jt-take{font-size:var(--cds-font-size-heading);line-height:1.45;max-width:62ch}
+#dash-root .jt .jt-take b{font-variant-numeric:tabular-nums}
+#dash-root .jt .jt-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--cds-gap-md)}
+#dash-root .jt .jt-tile{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-md) var(--cds-pad-lg);display:flex;flex-direction:column;gap:2px;min-width:0}
+#dash-root .jt .jt-tile b{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums}
+#dash-root .jt .jt-tile span{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+#dash-root .jt .jt-tile.bad b{color:var(--color-bad)}
+#dash-root .jt .jt-bar{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);align-items:center}
+#dash-root .jt .jt-bar select,#dash-root .jt .jt-bar input{font:inherit;font-size:var(--cds-font-size-body);padding:7px 10px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg);min-width:0}
+#dash-root .jt .jt-bar input{flex:1 1 180px}
+#dash-root .jt button{font:inherit;font-size:var(--cds-font-size-caption);padding:6px 12px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg);color:var(--color-fg);cursor:pointer}
+#dash-root .jt button:hover{border-color:var(--color-fg-muted)}
+#dash-root .jt .jt-wrap{overflow-x:auto;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);min-height:60px}
+#dash-root .jt table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+#dash-root .jt th{text-align:left;font-weight:var(--cds-font-weight-medium);padding:8px 8px;border-bottom:1px solid var(--color-border-line);white-space:normal;vertical-align:bottom;color:var(--color-fg-muted);line-height:1.25}
+#dash-root .jt td{padding:7px 8px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+#dash-root .jt td:first-child,#dash-root .jt th:first-child{white-space:normal;min-width:150px;max-width:220px;position:sticky;left:0;background:var(--color-panel);z-index:1}
+#dash-root .jt td.jt-sm{white-space:normal;min-width:88px}
+#dash-root .jt td.jt-n{text-align:right}
+#dash-root .jt td.s-bad{color:var(--color-bad)}
+#dash-root .jt td.s-warn{color:var(--color-warn)}
+#dash-root .jt td.s-ok{color:var(--color-ok)}
+#dash-root .jt .jt-err,#dash-root .jt .jt-empty{padding:var(--cds-pad-md);color:var(--color-fg-muted)}
+#dash-root .jt .jt-err{color:var(--color-bad)}
+#dash-root .jt details summary{cursor:pointer;color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+#dash-root .jt .jt-pane{display:flex;flex-direction:column;gap:var(--cds-gap-xl)}
+#dash-root .jt .jt-spark{display:block}
+#dash-root .jt td.s-na{color:var(--color-fg-muted)}
+#dash-root .jt .jt-lbl{display:flex;flex-direction:column;gap:3px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+#dash-root .jt .jt-heat th,#dash-root .jt .jt-heat td{padding:5px 6px;font-size:var(--cds-font-size-caption)}
+#dash-root .jt .jt-heat td.jt-cell{text-align:center;min-width:34px}
+#dash-root .jt .jt-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:var(--cds-gap-lg)}
+#dash-root .jt .jt-chart{min-width:0;display:flex;flex-direction:column;gap:6px;margin-top:var(--cds-gap-md)}
+#dash-root .jt .jt-charts .jt-chart{margin-top:0}
+#dash-root .jt .jt-ch{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);margin:0}
+#dash-root .jt .jt-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+#dash-root .jt .jt-lg{display:inline-flex;align-items:center;gap:5px}
+#dash-root .jt .jt-lg i{width:10px;height:10px;border-radius:2px;display:inline-block}
+#dash-root .jt .jt-diag{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-md) var(--cds-pad-lg);display:flex;flex-direction:column;gap:6px;max-width:none}
+#dash-root .jt .jt-diag button{align-self:flex-start}
+#dash-root .jt .jt-diag-h{font-weight:var(--cds-font-weight-medium)}
+#dash-root .jt .jt-diag p{font-size:var(--cds-font-size-caption);line-height:1.45;color:var(--color-fg);max-width:110ch}
+#dash-root .jt svg{max-width:100%}
+#dash-root .jt .jt-store-h{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+#dash-root .jt .jt-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--cds-gap-md)}
+#dash-root .jt .jt-check{border:1px solid var(--color-border-line);border-left:5px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-panel);padding:var(--cds-pad-md) var(--cds-pad-lg);display:flex;flex-direction:column;gap:3px;min-width:0}
+#dash-root .jt .jt-check.ok{border-left-color:var(--color-ok)}
+#dash-root .jt .jt-check.warn{border-left-color:var(--color-warn)}
+#dash-root .jt .jt-check.bad{border-left-color:var(--color-bad)}
+#dash-root .jt .jt-check b{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums}
+#dash-root .jt .jt-q{font-weight:var(--cds-font-weight-medium)}
+#dash-root .jt .jt-verdict{font-size:var(--cds-font-size-caption);font-weight:var(--cds-font-weight-medium)}
+#dash-root .jt .jt-check.ok .jt-verdict{color:var(--color-ok)}
+#dash-root .jt .jt-check.warn .jt-verdict{color:var(--color-warn)}
+#dash-root .jt .jt-check.bad .jt-verdict{color:var(--color-bad)}
+#dash-root .jt .jt-fold{border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-sm) var(--cds-pad-lg)}
+#dash-root .jt .jt-fold>summary{font-size:var(--cds-font-size-body);color:var(--color-fg)}
+#dash-root .jt [hidden]{display:none!important}
+#dash-root .jt .jt-lbl input,#dash-root .jt .jt-lbl select{flex:none;width:auto;min-width:0}
+#dash-root .jt .jt-lbl input[type=date]{width:150px}
+#dash-root .jt .jt-lbl select{min-width:150px}
+#dash-root{color-scheme:light}
+#dash-root .jt{--color-bg:#ffffff;--color-panel:#f8f9fb;--color-fg:#111827;--color-fg-muted:#667085;--color-border-line:#e4e7ec;--color-ok:#15803d;--color-warn:#b45309;--color-bad:#c0261d;--cds-chart-grid:#edf0f4;--cds-text-secondary:#667085;--cds-chart-muted:#98a2b3;--cds-chart-reference:#98a2b3;
+  color:var(--color-fg);padding:24px 28px 56px;box-sizing:border-box;gap:16px;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;padding-top:0;font-feature-settings:'tnum'}
+#dash-root .jt h2{font-size:18px;font-weight:650;letter-spacing:-.005em;margin:0 0 6px}
+#dash-root .jt .jt-lbl{font-size:12px;font-weight:550;color:var(--color-fg-muted);gap:4px}
+#dash-root .jt .jt-bar select,#dash-root .jt .jt-bar input,#dash-root .jt .jt-fold select{font:inherit;font-size:13px;height:34px;padding:0 10px;border:1px solid #d0d5dd;border-radius:8px;background:#fff;color:var(--color-fg);box-shadow:0 1px 2px rgba(16,24,40,.04)}
+#dash-root .jt .jt-bar select:focus,#dash-root .jt .jt-bar input:focus,#dash-root .jt button:focus-visible,#dash-root .jt summary:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+#dash-root .jt .jt-pane>section,#dash-root .jt #tab-store #drill>.jt-diag{background:#fff}
+#dash-root .jt .jt-pane>section{border:1px solid var(--color-border-line);border-radius:14px;padding:22px 24px;box-shadow:0 1px 2px rgba(16,24,40,.04);display:flex;flex-direction:column;gap:14px}
+#dash-root .jt .jt-pane>details{border:1px solid var(--color-border-line);border-radius:12px;padding:12px 18px;background:var(--color-panel)}
+#dash-root .jt .jt-how{font-size:12.5px;line-height:1.5;max-width:110ch}
+#dash-root .jt .jt-tiles{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+#dash-root .jt .jt-tile{background:#fff;border:1px solid var(--color-border-line);border-top:3px solid #98a2b3;border-radius:12px;padding:14px 16px;gap:4px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+#dash-root .jt .jt-tile b{font-family:var(--font-anthropic-sans);font-weight:650;font-size:30px;letter-spacing:-.02em;line-height:1.1}
+#dash-root .jt .jt-tile>span:first-child{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--color-fg-muted)}
+#dash-root .jt .jt-tile.ok{border-top-color:var(--color-ok)}#dash-root .jt .jt-tile.ok b{color:var(--color-ok)}
+#dash-root .jt .jt-tile.warn{border-top-color:#d97706}#dash-root .jt .jt-tile.warn b{color:var(--color-warn)}
+#dash-root .jt .jt-tile.bad{border-top-color:var(--color-bad)}
+#dash-root .jt .jt-wrap{border:1px solid #e4e7ec;border-radius:10px;background:#fff;max-height:72vh;overflow:auto}
+#dash-root .jt table{font-size:13px}
+#dash-root .jt th{position:sticky;top:0;z-index:2;text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;color:#667085;background:#f9fafb;padding:9px 10px;border-bottom:1px solid #d0d5dd;vertical-align:bottom}
+#dash-root .jt td{padding:9px 10px;border-bottom:1px solid #f0f2f5}
+#dash-root .jt td:first-child,#dash-root .jt th:first-child{background:#fff;font-weight:550}
+#dash-root .jt th:first-child{background:var(--color-panel);z-index:4}
+#dash-root .jt tbody tr:hover td{background:#f5f8ff}
+#dash-root .jt .jt-heat th{text-transform:none;font-size:12px;letter-spacing:0}
+#dash-root .jt .jt-heat td.jt-cell{min-width:40px;border-left:1px solid #fff;border-right:1px solid #fff}
+#dash-root .jt td:not(.jt-n).s-ok::before,#dash-root .jt td:not(.jt-n).s-warn::before,#dash-root .jt td:not(.jt-n).s-bad::before,#dash-root .jt td:not(.jt-n).s-na::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:7px}
+#dash-root .jt td.s-ok,#dash-root .jt td.s-warn,#dash-root .jt td.s-bad{font-weight:600}
+#dash-root .jt .jt-link{color:#1d4ed8;text-decoration:none;cursor:pointer}
+#dash-root .jt .jt-link:hover{text-decoration:underline}
+#dash-root .jt button{height:34px;padding:0 14px;border:1px solid #d0d5dd;border-radius:8px;background:#fff;font-weight:550;font-size:13px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+#dash-root .jt button:hover{background:#f5f8ff;border-color:#98a2b3}
+#dash-root .jt .jt-diag button{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+#dash-root .jt .jt-store-h{font-family:var(--font-anthropic-sans);font-weight:650;font-size:26px;letter-spacing:-.01em}
+#dash-root .jt .jt-diag{background:#fff;border:1px solid var(--color-border-line);border-left:6px solid #98a2b3;border-radius:12px;padding:18px 22px;gap:8px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+#dash-root .jt .jt-diag.ok{border-left-color:var(--color-ok)}#dash-root .jt .jt-diag.warn{border-left-color:#d97706}#dash-root .jt .jt-diag.bad{border-left-color:var(--color-bad)}
+#dash-root .jt .jt-diag-h{font-size:17px;font-weight:650}
+#dash-root .jt .jt-diag p{font-size:14px;line-height:1.55;max-width:120ch}
+#dash-root .jt .jt-checks{grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
+#dash-root .jt .jt-check{background:#fff;border-radius:12px;border-left-width:6px;padding:16px 18px;gap:4px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+#dash-root .jt .jt-check b{font-family:var(--font-anthropic-sans);font-weight:650;font-size:32px;letter-spacing:-.02em}
+#dash-root .jt .jt-q{font-size:14px;font-weight:650}
+#dash-root .jt .jt-verdict{font-size:12px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+#dash-root .jt .jt-chart{background:#fff;border:1px solid var(--color-border-line);border-radius:12px;padding:16px 18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+#dash-root .jt .jt-ch{font-size:15px;font-weight:650}
+#dash-root .jt .jt-fold{background:#fff;border-radius:12px;padding:6px 18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+#dash-root .jt .jt-fold>summary{padding:12px 0;font-size:14.5px;font-weight:600;color:var(--color-fg)}
+#dash-root .jt .jt-fold[open]>summary{border-bottom:1px solid var(--color-border-line);margin-bottom:14px}
+#dash-root .jt .jt-fold>.jt-chart{box-shadow:none;border:0;padding:0 0 14px}
+#dash-root .jt #store-back{border-color:transparent;box-shadow:none;background:transparent;color:#1d4ed8;padding-left:0}
+#dash-root .jt .jt-err{background:#fef3f2;border-radius:8px}
+html,body,#dash-root{background:#f3f5f9}
+#dash-root .jt .jt-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+#dash-root .jt .jt-kpis .jt-tile{border:1px solid #e4e7ec;border-top:1px solid #e4e7ec;border-radius:12px;padding:14px 16px;gap:2px;box-shadow:none}
+#dash-root .jt .jt-kpis .jt-tile.jt-wide{grid-column:span 2}
+#dash-root .jt .jt-kpis .jt-tile>span:first-child{font-size:11.5px;letter-spacing:.05em}
+#dash-root .jt .jt-kpis .jt-tile b{font-size:28px;font-weight:650}
+#dash-root .jt .jt-split{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:16px;align-items:start}
+#dash-root .jt .jt-split>section{min-width:0}
+#dash-root .jt .jt-pane>section.jt-panel,#dash-root .jt .jt-split>section.jt-panel{border:1px solid #e4e7ec;background:#fff;border-radius:12px;box-shadow:none;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+#dash-root .jt .jt-panel h2{font-size:14px;font-weight:650;color:#111827;margin:0}
+#dash-root .jt .jt-panel .jt-how{margin:0}
+#dash-root .jt .jt-panel .jt-chart{border:0;padding:0;box-shadow:none;margin:0}
+#dash-root .jt .jt-panel .jt-ch{font-size:14px}
+#dash-root .jt .jt-ph{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#dash-root .jt .jt-seg{display:inline-flex;background:#f2f4f7;border:0;padding:3px;border-radius:9px;gap:2px;overflow:hidden}
+#dash-root .jt .jt-seg button{border:0;border-radius:7px;padding:5px 14px;background:transparent;font:inherit;font-size:13px;font-weight:550;cursor:pointer;color:var(--color-fg-muted);box-shadow:none;height:auto}
+#dash-root .jt .jt-seg button.on{background:#fff;color:#111827;box-shadow:0 1px 2px rgba(16,24,40,.12)}
+#dash-root .jt .jt-subtabs{display:flex;gap:4px;border-bottom:1px solid var(--color-border-line);margin:2px 0 4px;overflow-x:auto}
+#dash-root .jt .jt-subtabs button{border:0;background:transparent;padding:9px 16px;font:inherit;font-size:14px;font-weight:550;cursor:pointer;color:var(--color-fg-muted);border-bottom:3px solid transparent;white-space:nowrap;border-radius:0;box-shadow:none;height:auto}
+#dash-root .jt .jt-subtabs button.on{color:#111827;border-bottom-color:#111827}
+#dash-root .jt .jt-sub-pane{display:flex;flex-direction:column;gap:14px}
+#dash-root .jt .jt-hbars .jt-hb{display:grid;grid-template-columns:minmax(90px,150px) 1fr 28px;gap:10px;align-items:center;font-size:13px;margin:7px 0}
+#dash-root .jt .jt-hb-t{height:10px;background:#eef1f5;border-radius:5px;overflow:hidden}
+#dash-root .jt .jt-hb-t i{display:block;height:100%;border-radius:5px}
+#dash-root .jt .jt-hb-t i.warn{background:#d97706}
+#dash-root .jt .jt-hb-t i.ok{background:#15803d}
+#dash-root .jt .jt-hb-t i.na{background:#98a2b3}
+#dash-root .jt .jt-hb b{text-align:right;font-variant-numeric:tabular-nums}
+#dash-root .jt .jt-wrap td,#dash-root .jt .jt-wrap th{padding:6px 10px;font-size:13px}
+#dash-root .jt .jt-wrap td{padding:8px 10px;border-bottom:1px solid #f2f4f7}
+#dash-root .jt .jt-wrap.tall{max-height:600px;overflow:auto}
+#dash-root .jt th.jt-sortable{cursor:pointer;white-space:normal}
+#dash-root .jt th.jt-sortable:hover{color:#1d4ed8}
+#dash-root .jt th.jt-grp{text-align:center;background:#eef2ff;color:#1d4ed8;font-size:12px;letter-spacing:.04em;text-transform:uppercase;border-left:1px solid var(--color-border-line);border-right:1px solid var(--color-border-line)}
+#dash-root .jt tr.jt-dim td{color:#98a2b3}
+#dash-root .jt tr.jt-total td{font-weight:650;background:#f8f9fb;border-top:2px solid var(--color-border-line)}
+#dash-root .jt .jt-sercell{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+#dash-root .jt .jt-meter{width:54px;height:6px;background:#eef1f5;border-radius:3px;overflow:hidden;flex:none}
+#dash-root .jt .jt-meter i{display:block;height:100%}
+#dash-root .jt .jt-appbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 -28px;padding:14px 28px;background:#0f172a;color:#fff}
+#dash-root .jt .jt-brand{display:flex;gap:12px;align-items:center}
+#dash-root .jt .jt-logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#3b82f6,#6366f1);display:grid;place-items:center;font-weight:700;font-size:16px}
+#dash-root .jt .jt-appbar h1{font-family:var(--font-anthropic-sans);font-size:17px;font-weight:650;color:#fff;margin:0;letter-spacing:0}
+#dash-root .jt .jt-appbar .jt-sub{color:#94a3b8;font-size:12px;margin:2px 0 0}
+#dash-root .jt .jt-live{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#cbd5e1;background:#1e293b;padding:6px 14px;border-radius:999px}
+#dash-root .jt .jt-pulse{width:8px;height:8px;border-radius:50%;background:#22c55e}
+#dash-root .jt .jt-top{position:sticky;top:0;z-index:20;margin:0 -28px;padding:10px 28px;background:#fff;border-bottom:1px solid #e4e7ec;display:flex;flex-direction:column;gap:8px}
+#dash-root .jt .jt-top .jt-date{padding:0;gap:18px;align-items:center}
+#dash-root .jt .jt-top .jt-lbl{flex-direction:row;align-items:center;gap:8px;font-size:12.5px}
+#dash-root .jt .jt-top .jt-how{font-size:12px;color:#667085;align-self:center;flex:1 1 260px}
+#dash-root .jt .jt-v.ok{color:#15803d}#dash-root .jt .jt-v.warn{color:#b45309}#dash-root .jt .jt-v.bad{color:#c0261d}
+#dash-root .jt .jt-stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#eef1f5;margin:10px 0 8px;gap:2px}
+#dash-root .jt .jt-stack i,#dash-root .jt .jt-hl i{display:block;height:100%}
+#dash-root .jt .jt-stack i.ok,#dash-root .jt .jt-hl i.ok{background:#15803d}
+#dash-root .jt .jt-stack i.warn,#dash-root .jt .jt-hl i.warn{background:#d97706}
+#dash-root .jt .jt-stack i.bad,#dash-root .jt .jt-hl i.bad{background:#c0261d}
+#dash-root .jt .jt-stack i.na,#dash-root .jt .jt-hl i.na{background:#98a2b3}
+#dash-root .jt .jt-hl{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:#475467}
+#dash-root .jt .jt-hl span{display:inline-flex;align-items:center;gap:6px}
+#dash-root .jt .jt-hl i{width:8px;height:8px;border-radius:50%}
+#dash-root .jt .jt-kpis .jt-tile .jt-hl b{font-size:13px;font-weight:650;color:#111827}
+#dash-root .jt .jt-kpis .jt-tile .jt-v{font-size:28px;font-weight:650;display:block}
+#dash-root .jt .jt-badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#f2f4f7;color:#475467}
+#dash-root .jt .jt-badge.ok{background:#ecfdf3;color:#15803d}
+#dash-root .jt .jt-badge.warn{background:#fffaeb;color:#b45309}
+#dash-root .jt .jt-badge.bad{background:#fef3f2;color:#c0261d}
+#dash-root .jt #p-view{display:flex;flex-direction:column;gap:14px}
+#dash-root .jt #p-view section.jt-panel{border:1px solid #e4e7ec;border-radius:12px;background:#fff;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+#dash-root .jt #p-view td:first-child{min-width:170px}
+#dash-root .jt .jt-kpis .jt-tile .jt-sm2{font-size:12px;color:#667085}
+#dash-root .jt .jt-kpis .jt-tile .jt-big{font-size:28px;font-weight:650;letter-spacing:-.02em;line-height:1.1}
+#dash-root .jt .jt-kpis .jt-tile .jt-unit{font-size:13px;color:#475467;margin-left:6px;font-weight:500}
+#dash-root .jt .jt-stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+#dash-root .jt .jt-stage{border:1px solid #e4e7ec;border-radius:10px;background:#f9fafb;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+#dash-root .jt .jt-stage.top{background:#fef3f2;border-color:#f4b4ae}
+#dash-root .jt .jt-stage.top .jt-sv b{color:#c0261d}
+#dash-root .jt .jt-stage-h{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}
+#dash-root .jt .jt-hi{color:#c0261d;font-size:11.5px;font-weight:650}
+#dash-root .jt .jt-sv{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#dash-root .jt .jt-sv b{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
+#dash-root .jt .jt-sv .jt-how{font-size:11.5px}
+#dash-root .jt .jt-bn{color:#c0261d;font-weight:600;font-size:12.5px}
+#dash-root .jt .jt-ppl2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:16px;align-items:start}
+#dash-root .jt .jt-ppl2>section{min-width:0}
+#dash-root .jt .jt-pname{font-weight:600}
+#dash-root .jt .jt-psub{font-size:11.5px;color:#667085;font-weight:400;margin-top:2px}
+@media (max-width:900px){#dash-root .jt .jt-split{grid-template-columns:1fr}}
+@media (max-width:760px){
+  #dash-root .jt{padding:0 14px 40px}
+  #dash-root .jt .jt-appbar,#dash-root .jt .jt-top{margin:0 -14px;padding-left:14px;padding-right:14px}
+  #dash-root .jt .jt-kpis .jt-tile.jt-wide{grid-column:span 1}
+  #dash-root .jt .jt-charts{grid-template-columns:1fr}
+}
+
+</style>
+<script src="d3.min.js"></script>
+<script src="shim.js"></script>
+</head>
+<body>
+<div id="dash-root">
+<div class="jt">
+  <header class="jt-appbar">
+    <div class="jt-brand"><span class="jt-logo">J</span><div><h1 id="title">Junction Stability Tracker</h1><p class="jt-sub" id="asof">Orders, rosters and attendance for the live Junction stores · public snapshot, staff shown by code only</p></div></div>
+    <div class="jt-live"><span class="jt-pulse"></span><span id="asof-live" data-draw="asof_live" data-source="dd">—</span></div>
+  </header>
+
+  <div class="jt-top">
+  <div class="jt-bar jt-date" id="date-bar">
+    <label class="jt-lbl">Dates
+      <select id="g-preset" aria-label="Date range"><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="28">Last 28 days</option><option value="all">Since first launch</option><option value="custom">Custom range</option></select>
+    </label>
+    <label class="jt-lbl">From <input type="date" id="g-from" min="2026-08-03" aria-label="From date"></label>
+    <label class="jt-lbl">To <input type="date" id="g-to" min="2026-08-03" aria-label="To date"></label>
+    <label class="jt-lbl">State <select id="g-state" data-draw="g_state" data-source="stores" aria-label="State"></select></label>
+    <label class="jt-lbl">City <select id="g-city" data-draw="g_city" data-source="stores" aria-label="City"></select></label>
+    <span class="jt-how" id="g-note" data-draw="g_note" data-source="dd">—</span>
+  </div>
+  </div>
+
+  <div class="jt-pane" id="tab-stability">
+    <div class="jt-kpis">
+      <div class="jt-tile"><span>Serviceability</span><b data-draw="s_k_ser" data-source="drvkpi" data-row="0" data-field="ser_avg">—</b><span data-draw="s_k_ser_sub" data-source="drvkpi">—</span></div>
+      <div class="jt-tile"><span>Deep pain</span><b data-draw="s_k_dp" data-source="drvkpi" data-row="0" data-field="dp_avg">—</b><span>orders very late · target under 10%</span></div>
+      <div class="jt-tile"><span>Rider wait</span><b data-draw="s_k_disp" data-source="drvkpi" data-row="0" data-field="disp_avg">—</b><span>packed to pickup · target under 30</span></div>
+      <div class="jt-tile jt-wide"><span>Store health</span><div data-draw="health_bar" data-source="drvkpi"></div></div>
+      <div class="jt-tile"><span>People deployed</span><b data-draw="p_t_total" data-source="gsplit" data-row="0" data-field="total">—</b><span>CSA and Store Managers on the roster</span></div>
+    </div>
+
+    <div class="jt-split">
+      <section class="jt-panel" id="s-dod">
+        <div class="jt-chart" id="net-box"><div id="net-chart" data-draw="net_chart" data-source="net"></div></div>
+      </section>
+      <section class="jt-panel" id="s-why">
+        <h2>Main reason across stores</h2>
+        <div class="jt-hbars" id="mix-chips" data-draw="mix_chips" data-source="mix"></div>
+        <p class="jt-how">The first rule that applies to each store. Open the judging rules at the bottom.</p>
+      </section>
+    </div>
+
+    <section class="jt-panel" id="s-stores">
+      <div class="jt-ph"><h2>All stores</h2><span class="jt-how" id="stores-note" data-draw="stores_note" data-source="drv"></span></div>
+      <div id="stores-box" data-draw="stores_tbl" data-source="drv stg dd mpstore"></div>
+    </section>
+
+  <div id="p-view" hidden>
+    <div class="jt-bar">
+      <label class="jt-lbl">Store <select id="p-store" data-draw="ppl_store" data-source="dd" aria-label="Store"></select></label>
+      <span class="jt-how" data-draw="ppl_note" data-source="peopledaily">—</span>
+    </div>
+
+    <div class="jt-kpis">
+      <div class="jt-tile"><span>Highest time bottleneck</span>
+        <div><span class="jt-big jt-v bad" data-draw="pk_t" data-source="ppl_kpi" data-row="0" data-field="top_stage">—</span><span class="jt-unit"><span data-draw="pk_t" data-source="ppl_kpi" data-row="0" data-field="top_min">—</span> min avg</span></div>
+        <span class="jt-sm2">2nd highest: <span data-draw="pk_t" data-source="ppl_kpi" data-row="0" data-field="second_stage">—</span> (<span data-draw="pk_t" data-source="ppl_kpi" data-row="0" data-field="second_min">—</span> min)</span></div>
+      <div class="jt-tile"><span>Deep pain orders</span>
+        <div><span class="jt-big" data-draw="pk_dp" data-source="ppl_kpi" data-row="0" data-field="dp">—</span><span class="jt-unit">(<span data-draw="pk_t" data-source="ppl_kpi" data-row="0" data-field="dp_pct">—</span>% of delivered orders)</span></div>
+        <span class="jt-sm2"><span data-draw="pk_t" data-source="ppl_kpi" data-row="0" data-field="late_eta">—</span> deliveries reached 10+ min after ETA</span></div>
+      <div class="jt-tile"><span>Avg orders per trip</span>
+        <div><span class="jt-big" data-draw="pk_t" data-source="ppl_kpi" data-row="0" data-field="opt">—</span><span class="jt-unit">orders / trip</span></div>
+        <span class="jt-sm2"><span data-draw="pk_t" data-source="ppl_kpi" data-row="0" data-field="trips">—</span> trips · <span data-draw="pk_t" data-source="ppl_kpi" data-row="0" data-field="trip_orders">—</span> orders on trips</span></div>
+      <div class="jt-tile"><span>Order volume and fulfilment</span>
+        <div><span class="jt-big" data-draw="pk_t" data-source="ppl_kpi" data-row="0" data-field="placed">—</span><span class="jt-unit">orders placed</span></div>
+        <span class="jt-sm2"><span data-draw="pk_t" data-source="ppl_kpi" data-row="0" data-field="delivered">—</span> delivered · <span data-draw="pk_t" data-source="ppl_kpi" data-row="0" data-field="cancelled">—</span> cancelled · <span data-draw="pk_t" data-source="ppl_kpi" data-row="0" data-field="other">—</span> other</span></div>
+    </div>
+
+    <section class="jt-panel" id="p-stages">
+      <div class="jt-ph"><h2>Five-stage time breakdown: which stage takes the most time?</h2><span class="jt-bn">Primary bottleneck: <span data-draw="pk_t" data-source="ppl_kpi" data-row="0" data-field="top_stage">—</span> (<span data-draw="pk_t" data-source="ppl_kpi" data-row="0" data-field="top_min">—</span> min avg)</span></div>
+      <p class="jt-how">Average minutes per delivered order at each stage. Share is the stage's part of the five stages together.</p>
+      <div class="jt-stages">
+        <div class="jt-stage"><div class="jt-stage-h"><span>Picker assign</span><span class="jt-hi" hidden>Highest delay</span></div><div class="jt-sv"><b data-draw="ps" data-source="ppl_stg" data-where="key=s1" data-field="min">—</b><span class="jt-how"><span data-draw="ps" data-source="ppl_stg" data-where="key=s1" data-field="share">—</span>% share · <span data-draw="ps" data-source="ppl_stg" data-where="key=s1" data-field="orders">—</span> orders</span></div><span class="jt-how">Confirmed to picker assigned, minutes</span></div>
+        <div class="jt-stage"><div class="jt-stage-h"><span>Picking</span><span class="jt-hi" hidden>Highest delay</span></div><div class="jt-sv"><b data-draw="ps" data-source="ppl_stg" data-where="key=s3" data-field="min">—</b><span class="jt-how"><span data-draw="ps" data-source="ppl_stg" data-where="key=s3" data-field="share">—</span>% share · <span data-draw="ps" data-source="ppl_stg" data-where="key=s3" data-field="orders">—</span> orders</span></div><span class="jt-how">Picking started to packed, minutes</span></div>
+        <div class="jt-stage"><div class="jt-stage-h"><span>Rider assign</span><span class="jt-hi" hidden>Highest delay</span></div><div class="jt-sv"><b data-draw="ps" data-source="ppl_stg" data-where="key=s4" data-field="min">—</b><span class="jt-how"><span data-draw="ps" data-source="ppl_stg" data-where="key=s4" data-field="share">—</span>% share · <span data-draw="ps" data-source="ppl_stg" data-where="key=s4" data-field="orders">—</span> orders</span></div><span class="jt-how">Packed to rider assigned, minutes</span></div>
+        <div class="jt-stage"><div class="jt-stage-h"><span>Dispatch</span><span class="jt-hi" hidden>Highest delay</span></div><div class="jt-sv"><b data-draw="ps" data-source="ppl_stg" data-where="key=s5" data-field="min">—</b><span class="jt-how"><span data-draw="ps" data-source="ppl_stg" data-where="key=s5" data-field="share">—</span>% share · <span data-draw="ps" data-source="ppl_stg" data-where="key=s5" data-field="orders">—</span> orders</span></div><span class="jt-how">Rider assigned to order picked up, minutes</span></div>
+        <div class="jt-stage"><div class="jt-stage-h"><span>Delivery</span><span class="jt-hi" hidden>Highest delay</span></div><div class="jt-sv"><b data-draw="ps" data-source="ppl_stg" data-where="key=del" data-field="min">—</b><span class="jt-how"><span data-draw="ps" data-source="ppl_stg" data-where="key=del" data-field="share">—</span>% share · <span data-draw="ps" data-source="ppl_stg" data-where="key=del" data-field="orders">—</span> orders</span></div><span class="jt-how">Picked up to delivered (ride plus handover), minutes</span></div>
+      </div>
+    </section>
+
+    <div class="jt-ppl2">
+      <section class="jt-panel" id="p-pickers">
+        <h2>Picker performance (<span data-draw="ppl_n" data-source="ppl_pick">—</span>)</h2>
+        <p class="jt-how">Everyone who picked at least one order, busiest first. Pick time is packing time per order and per item. Red: seconds per item 50%+ above the group, amber 15%+.</p>
+        <div class="jt-wrap tall"><table data-source="ppl_pick" data-row-key="pid">
+          <thead><tr><th data-field="name">Picker</th><th class="jt-n" data-field="picked">Orders</th><th class="jt-n" data-field="skus_per_order">Avg SKUs</th><th class="jt-n" data-field="pick_min">Pick time / order (min)</th><th class="jt-n" data-field="sec_per_sku">Sec / SKU</th><th class="jt-n" data-field="login_h">Login hours</th><th class="jt-n" data-field="per_hour">Orders / login hour</th><th class="jt-n" data-field="canc">Cancelled</th></tr></thead>
+          <tbody data-draw="ppl_rows_pick"></tbody>
+        </table></div>
+      </section>
+      <section class="jt-panel" id="p-agents">
+        <h2>Delivery agent performance (<span data-draw="ppl_n" data-source="ppl_agent">—</span>)</h2>
+        <p class="jt-how">Everyone who delivered at least one order, busiest first. ETA breach is reaching the customer 10+ minutes after the promised ETA. Red: 40%+ of deliveries breached, amber 20%+.</p>
+        <div class="jt-wrap tall"><table data-source="ppl_agent" data-row-key="pid">
+          <thead><tr><th data-field="name">Delivery agent</th><th class="jt-n" data-field="delivered">Orders</th><th class="jt-n" data-field="trips">Trips</th><th class="jt-n" data-field="opt">Avg / trip</th><th class="jt-n" data-field="login_h">Login hours</th><th class="jt-n" data-field="per_hour">Orders / login hour</th><th class="jt-n" data-field="eta_breaches">ETA breaches</th><th class="jt-n" data-field="breach_pct">Breach %</th><th class="jt-n" data-field="canc">Cancelled</th></tr></thead>
+          <tbody data-draw="ppl_rows_agent"></tbody>
+        </table></div>
+      </section>
+    </div>
+  </div>
+
+    <section class="jt-panel" id="s-stage">
+      <h2>Order stages by hour of day, all stores together</h2>
+      <p class="jt-how">Minutes per delivered order at each stage. Red is 50% or more above the all-day figure, amber 15% or more. Crew login hours add up every person's logged-in time in that clock hour across the stores and days shown (staff and rider punches, each person counted once).</p>
+      <div id="stg-hour" data-draw="stg_hour" data-source="drvhourly crewhourly"></div>
+    </section>
+
+    <details>
+      <summary>How stability and the main reason are judged</summary>
+      <p class="jt-how">Stable: average serviceability 85%+ and no day under 70%. Unstable: average under 65%. Otherwise Watch. Under 3 days live: too new. Roster filled is people assigned divided by people the roster asks for. Turned up of assigned is CrewPulse attendance divided by people assigned. Rider wait is the time from packing to rider pickup. Main reason, first that applies: roster not filled (15%+ of slots), no-shows (10%+ of assigned), rider capacity (wait 30 minutes or more, or rider wait explains 60%+ of lost sessions), under-hired (under 85% of budget), slow picking (25%+ of lost sessions), no picker, store closed, many new joiners (40%+ joined in the last 14 days). These cut-offs are my proposal.</p>
+    </details>
+  </div>
+
+  <div class="jt-pane" id="tab-store" hidden>
+    <div class="jt-bar">
+      <button type="button" id="store-back">← Back to Stability</button>
+      <label class="jt-lbl">Store <select id="d-store" data-draw="d_store" aria-label="Store"></select></label>
+    </div>
+    <div id="drill" data-draw="drill" data-source="dd drv drvhourly manpower pp"></div>
+  </div>
+</div>
+
+</div>
+<script src="app1.js"></script>
+<script src="app2.js"></script>
+</body>
+</html>
